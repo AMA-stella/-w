@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PixAI プロンプト抽出ツール</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PixAI抽出" />
+  <meta name="theme-color" content="#2563eb" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-sub: #f9fafb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 56px;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    .container { max-width: 760px; margin: 0 auto; padding: 14px 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .radio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 600px) {
+      .radio-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .radio-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .radio-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-sub);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .radio-item.active {
+      border-color: var(--border);
+      background: var(--surface-sub);
+      color: var(--text);
+    }
+    .radio-item input {
+      margin: 0;
+      accent-color: var(--primary);
+    }
+    .help-btn {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dropzone {
+      position: relative;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 14px;
+      text-align: center;
+      background: var(--surface-sub);
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .dropzone.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .sr-file-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .muted { font-size: 0.78rem; color: var(--text-muted); }
+    button {
+      font-family: inherit;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { color: var(--danger); background: var(--danger-light); border-color: #fecaca; }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
+    details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    summary { font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+    .details-body { margin-top: 10px; display: grid; gap: 10px; }
+    input[type="password"], input[type="text"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .group-head {
+      padding: 10px 12px;
+      background: var(--surface-sub);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .group-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .thumb { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; background: #fff; }
+    .preview-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+    .preview-chip {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .preview-chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .group-preview {
+      padding: 10px 12px 0;
+    }
+    .group-preview img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      display: block;
+    }
+    .group-actions {
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .history-wrap { padding: 10px 12px; display: grid; gap: 8px; }
+    .history-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; background: var(--surface-sub); }
+    .history-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 0.75rem; color: var(--text-muted); }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #1e40af; }
+    .tag.m { background: #dcfce7; color: #166534; }
+    textarea.out { min-height: 70px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; margin-bottom: 6px; }
+    textarea.neg { min-height: 44px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; background: #fff8f8; border-color: #fecaca; margin-bottom: 6px; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.5); z-index: 60; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 18px; }
+    .modal h2 { margin: 0 0 6px; font-size: 1rem; }
+    .modal ul { margin: 10px 0 14px; padding-left: 18px; font-size: 0.86rem; }
+    .modal li { margin-bottom: 6px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(16px);
+      background: #111827; color: #fff; padding: 8px 14px; border-radius: 999px;
+      font-size: 0.82rem; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>PixAI プロンプト抽出</h1>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-sm" id="btnExport">書き出し</button>
+        <button type="button" class="btn-sm btn-danger" id="btnClearAll">全削除</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="dropzone" id="dropzone">
+        画像を選択（枠が自動で増えます）
+        <div class="muted" style="margin-top:2px;">タップ・ドロップ・貼り付け対応（複数選択OK）</div>
+        <div class="preview-strip" id="selectedPreviewStrip" aria-live="polite"></div>
+        <input type="file" id="fileInput" class="sr-file-input" accept="image/*" multiple />
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;">
+        <span class="muted" id="fileDebugStatus">写真ライブラリが開かない場合は左のボタンをお試しください</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label for="photoInput" class="btn-sm btn-primary" style="cursor:pointer;display:inline-flex;align-items:center;">写真ライブラリ</label>
+          <label for="docFileInput" class="btn-sm" style="cursor:pointer;display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--surface);border-radius:9px;">ファイルから選ぶ</label>
+        </div>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="position:fixed;left:-9999px;opacity:0;" />
+      <input type="file" id="docFileInput" accept="image/*,.heic,.heif,.avif" multiple style="position:fixed;left:-9999px;opacity:0;" />
+    </section>
+
+    <section class="card">
+      <span class="label">モデル（？で傾向）</span>
+      <div class="radio-grid cols-3" id="modelGroup">
+        <label class="radio-item active">
+          <span style="display:flex;align-items:center;gap:6px;"><input type="radio" name="model" value="sdxl" checked />SDXL</span>
+          <button type="button" class="help-btn" data-help="sdxl" aria-label="SDXLの傾向">？</button>
+        </label>
+        <label class="radio-item">
+          <span style="display:flex;align-items:center;gap:6px;"><input type="radio" name="model" value="dit_natural" />DiT（自然言語）</span>
+          <button type="button" class="help-btn" data-help="dit_natural" aria-label="DiT自然言語の傾向">？</button>
+        </label>
+        <label class="radio-item">
+          <span style="display:flex;align-items:center;gap:6px;"><input type="radio" name="model" value="dit_hybrid" />DiT（構造化＋要点）</span>
+          <button type="button" class="help-btn" data-help="dit_hybrid" aria-label="DiT構造化＋要点の傾向">？</button>
+        </label>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <span class="label" style="margin-bottom:0;">抽出対象（複数選択可・例：キャラ＋服装）</span>
+        <button type="button" class="btn-sm" id="btnAllTargets">全体</button>
+      </div>
+      <div class="radio-grid cols-3" id="targetGroup" style="margin-bottom:0;">
+        <label class="radio-item active"><span style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="target" value="character" checked />キャラ</span></label>
+        <label class="radio-item active"><span style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="target" value="outfit" checked />服装</span></label>
+        <label class="radio-item active"><span style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="target" value="background" checked />背景</span></label>
+        <label class="radio-item"><span style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="target" value="lighting" />光・構図</span></label>
+        <label class="radio-item"><span style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="target" value="style" />絵柄・画風</span></label>
+      </div>
+    </section>
+
+    <details>
+      <summary>API・出力補助設定</summary>
+      <div class="details-body">
+        <div>
+          <label class="label" for="apiKey">Gemini API Key（端末の localStorage のみ）</label>
+          <div style="display:flex; gap:6px;">
+            <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" />
+            <button type="button" class="btn-primary" id="btnSaveKey">保存</button>
+          </div>
+          <div class="muted" id="keyStatus" style="margin-top:4px;">未保存（未設定時は語彙補助・下書きモードで動作）</div>
+        </div>
+        <div>
+          <label class="label" for="geminiModel">解析モデル</label>
+          <select id="geminiModel">
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+        </div>
+        <div>
+          <label class="label" for="extraNote">追加指定（任意）</label>
+          <input type="text" id="extraNote" placeholder="例：色味は変えない、アニメ調" />
+        </div>
+      </div>
+    </details>
+
+    <div id="groupsContainer"></div>
+  </main>
+
+  <div class="modal-bg" id="helpModal">
+    <div class="modal">
+      <h2 id="helpTitle"></h2>
+      <div class="muted" id="helpSub"></div>
+      <ul id="helpList"></ul>
+      <div style="text-align:right;"><button type="button" class="btn-primary" id="btnCloseHelp">閉じる</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "pixai_extractor_final_v1";
+      const KEY_STORAGE = "pixai_extractor_gemini_key_v1";
+
+      const HELP = {
+        sdxl: {
+          title: "SDXL（タグ重視）",
+          sub: "1キャラ・LoRA・作風寄せ向け",
+          points: [
+            "英語タグをカンマ区切りで出力し、ネガティブ案も添えます。",
+            "衣装や背景は「色・丈・素材・場所」を短い分解要素に落とし込みます。",
+            "複雑な位置関係や文字入れは崩れやすいです。"
+          ]
+        },
+        dit_natural: {
+          title: "DiT（自然言語）",
+          sub: "構図・複数要素・情景向け",
+          points: [
+            "語源化が難しい衣装や背景を、位置関係・光・雰囲気の文章で補います。",
+            "ネガティブは最小限にします。"
+          ]
+        },
+        dit_hybrid: {
+          title: "DiT（構造化＋要点）",
+          sub: "文章とタグの併用向け",
+          points: [
+            "短い情景文のあとに要点タグを並べ、外したくない要素を拾いやすくします。"
+          ]
+        }
+      };
+
+      const MODEL_NAME = { sdxl: "SDXL", dit_natural: "DiT自然言語", dit_hybrid: "DiT構造化" };
+      const TARGET_NAME = {
+        character: "キャラ",
+        outfit: "服装",
+        background: "背景",
+        lighting: "光・構図",
+        style: "絵柄・画風"
+      };
+
+      function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+      function nowStr() {
+        const d = new Date();
+        return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+      function esc(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function loadState() {
+        try {
+          const r = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          return {
+            groups: Array.isArray(r.groups) ? r.groups : [],
+            geminiModel: r.geminiModel || "gemini-2.5-flash"
+          };
+        } catch (_) { return { groups: [], geminiModel: "gemini-2.5-flash" }; }
+      }
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (_) { toast("保存上限に達しました。古い枠を削除してください。"); }
+      }
+
+      let state = loadState();
+      const apiKeyInput = document.getElementById("apiKey");
+      const keyStatus = document.getElementById("keyStatus");
+      const geminiModelSelect = document.getElementById("geminiModel");
+      const extraNoteInput = document.getElementById("extraNote");
+      const groupsContainer = document.getElementById("groupsContainer");
+
+      const savedKey = localStorage.getItem(KEY_STORAGE) || "";
+      if (savedKey) { apiKeyInput.value = savedKey; keyStatus.textContent = "保存済み（この端末のみ）"; }
+      geminiModelSelect.value = state.geminiModel;
+
+      document.getElementById("btnSaveKey").addEventListener("click", () => {
+        const v = apiKeyInput.value.trim();
+        if (!v) {
+          localStorage.removeItem(KEY_STORAGE);
+          keyStatus.textContent = "未保存（未設定時は語彙補助・下書きモードで動作）";
+          toast("キーを削除しました");
+          return;
+        }
+        localStorage.setItem(KEY_STORAGE, v);
+        keyStatus.textContent = "保存済み（この端末のみ）";
+        toast("キーを保存しました");
+      });
+      geminiModelSelect.addEventListener("change", () => { state.geminiModel = geminiModelSelect.value; saveState(); });
+
+      function syncActive(id) {
+        document.querySelectorAll("#" + id + " .radio-item").forEach(el => {
+          const inp = el.querySelector("input");
+          const isChecked = !!(inp && inp.checked);
+          el.classList.toggle("active", isChecked);
+        });
+      }
+      document.querySelectorAll('#modelGroup input[type="radio"]').forEach(r => r.addEventListener("change", () => { syncActive("modelGroup"); render(); }));
+      document.querySelectorAll('#targetGroup input[type="checkbox"]').forEach(cb => cb.addEventListener("change", () => { syncActive("targetGroup"); render(); }));
+
+      document.getElementById("btnAllTargets").addEventListener("click", () => {
+        const boxes = Array.from(document.querySelectorAll('#targetGroup input[type="checkbox"]'));
+        const allChecked = boxes.every(b => b.checked);
+        boxes.forEach(b => { b.checked = !allChecked; });
+        if (boxes.every(b => !b.checked)) {
+          boxes[0].checked = true;
+          boxes[1].checked = true;
+          boxes[2].checked = true;
+        }
+        syncActive("targetGroup");
+        render();
+      });
+
+      function valOf(name) {
+        const el = document.querySelector('input[name="' + name + '"]:checked');
+        return el ? el.value : "sdxl";
+      }
+      function selectedTargets() {
+        const vals = Array.from(document.querySelectorAll('#targetGroup input[type="checkbox"]:checked')).map(b => b.value);
+        return vals.length ? vals : ["character", "outfit", "background"];
+      }
+      function formatTargetsLabel(targets) {
+        const arr = Array.isArray(targets) && targets.length ? targets : ["character", "outfit", "background"];
+        if (arr.length >= 3 && arr.includes("character") && arr.includes("outfit") && arr.includes("background") && !arr.includes("lighting") && !arr.includes("style")) {
+          return "全体";
+        }
+        return arr.map(t => TARGET_NAME[t] || t).join("＋");
+      }
+
+      const helpModal = document.getElementById("helpModal");
+      document.querySelectorAll("[data-help]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.preventDefault(); e.stopPropagation();
+          const info = HELP[btn.getAttribute("data-help")] || HELP.sdxl;
+          document.getElementById("helpTitle").textContent = info.title;
+          document.getElementById("helpSub").textContent = info.sub;
+          document.getElementById("helpList").innerHTML = info.points.map(p => "<li>" + esc(p) + "</li>").join("");
+          helpModal.classList.add("open");
+        });
+      });
+      document.getElementById("btnCloseHelp").addEventListener("click", () => helpModal.classList.remove("open"));
+      helpModal.addEventListener("click", e => { if (e.target === helpModal) helpModal.classList.remove("open"); });
+
+      function isImageFile(f) {
+        if (!f) return false;
+        if (f.type && f.type.startsWith("image/")) return true;
+        if (!f.type && f.name) return /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name);
+        return /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name || "");
+      }
+
+      function resizeImage(file, maxEdge, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (Math.max(w, h) > maxEdge) {
+                if (w >= h) { h = Math.round(h * (maxEdge / w)); w = maxEdge; }
+                else { w = Math.round(w * (maxEdge / h)); h = maxEdge; }
+              }
+              const c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              c.getContext("2d").drawImage(img, 0, 0, w, h);
+              const url = c.toDataURL("image/jpeg", quality);
+              resolve({ dataUrl: url, base64: url.split(",")[1], mimeType: "image/jpeg" });
+            };
+            img.onerror = () => {
+              const raw = String(reader.result || "");
+              const base64 = raw.includes(",") ? raw.split(",")[1] : "";
+              resolve({ dataUrl: raw || "", base64, mimeType: file.type || "image/jpeg" });
+            };
+            img.src = String(reader.result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function addFiles(files) {
+        let added = 0;
+        for (const f of files) {
+          if (!isImageFile(f)) continue;
+          try {
+            const send = await resizeImage(f, 1024, 0.82);
+            const thumb = await resizeImage(f, 200, 0.72);
+            state.groups.unshift({
+              id: uid(),
+              name: f.name || "image.jpg",
+              thumb: thumb.dataUrl,
+              base64: send.base64,
+              mimeType: send.mimeType,
+              createdAt: nowStr(),
+              history: []
+            });
+            added++;
+          } catch (_) {
+            toast("画像の読み込みに失敗しました: " + (f.name || ""));
+          }
+        }
+        if (added > 0) {
+          saveState();
+          render();
+          toast(added + "枚の画像枠を追加しました");
+        } else if (files.length > 0) {
+          toast("画像として認識できませんでした（形式を確認してください）");
+        }
+      }
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", e => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
+      });
+      const btnPickPhoto = document.getElementById("btnPickPhoto");
+      const btnPickFile = document.getElementById("btnPickFile");
+      const photoInput = document.getElementById("photoInput");
+      const docFileInput = document.getElementById("docFileInput");
+      const fileDebugStatus = document.getElementById("fileDebugStatus");
+
+      function bindInput(inp, label) {
+        if (!inp) return;
+        inp.addEventListener("change", () => {
+          const count = inp.files ? inp.files.length : 0;
+          if (fileDebugStatus) fileDebugStatus.textContent = count ? (count + "件の" + label + "を受信") : "選択がキャンセルされました";
+          if (count) addFiles(Array.from(inp.files));
+          inp.value = "";
+        });
+      }
+
+
+
+      bindInput(fileInput, "画像");
+      bindInput(photoInput, "写真");
+      bindInput(docFileInput, "ファイル");
+      window.addEventListener("paste", e => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const imgs = [];
+        for (const it of items) {
+          if (it.type && it.type.startsWith("image/")) {
+            const f = it.getAsFile();
+            if (f) imgs.push(f);
+          }
+        }
+        if (imgs.length) addFiles(imgs);
+      });
+
+      function buildSystemInstruction(modelMode, targets, note) {
+        const parts = [];
+        if (targets.includes("character")) parts.push("character traits (hair, eyes, expression, pose)");
+        if (targets.includes("outfit")) parts.push("clothing and accessories (break down hard-to-name garments into color, cut, silhouette, layers, trim, and fabric instead of guessing obscure jargon)");
+        if (targets.includes("background")) parts.push("environment and setting (break down hard-to-name places into architecture/nature elements, spatial depth, and props)");
+        if (targets.includes("lighting")) parts.push("lighting, mood, camera angle, and composition");
+        if (targets.includes("style")) parts.push("art style, lineart quality, shading/coloring method, medium, texture, and overall aesthetic");
+
+        const targetInstruction = "Extract ONLY these selected elements: " + parts.join("; ") + ". Omit unselected elements as much as possible.";
+        const modelMap = {
+          sdxl: "Format `prompt` as concise comma-separated English tags for PixAI SDXL. Include a short `negative` tag string.",
+          dit_natural: "Format `prompt` as clear English natural language sentences for PixAI DiT. Keep `negative` empty.",
+          dit_hybrid: "Format `prompt` as 1-2 natural English sentences followed by ' | Tags: ' and short keywords for PixAI DiT. Keep `negative` brief."
+        };
+        return [
+          "You are a PixAI prompt assistant.",
+          targetInstruction,
+          modelMap[modelMode] || modelMap.sdxl,
+          note ? "Extra note: " + note : "",
+          "Return strictly JSON with keys `prompt` and `negative`."
+        ].filter(Boolean).join("\n");
+      }
+
+      function fallbackDraft(modelMode, targets, note) {
+        const map = {
+          character: "hairstyle, hair color, eye color, expression, pose",
+          outfit: "layered garment, silhouette, color contrast, fabric texture, trim, accessories",
+          background: "setting elements, depth, spatial layout, props",
+          lighting: "lighting, shadows, color mood, camera angle",
+          style: "art style, lineart, cel shading or painterly rendering, color palette, texture"
+        };
+        const base = targets.map(t => map[t] || t).join(", ");
+        const extra = note ? ", " + note : "";
+        if (modelMode === "sdxl") {
+          return { prompt: base + extra + " (APIキー未設定の下書き)", negative: "low quality, blurry, deformed" };
+        }
+        if (modelMode === "dit_hybrid") {
+          return { prompt: "Describe " + formatTargetsLabel(targets) + " clearly" + extra + " | Tags: " + base, negative: "" };
+        }
+        return { prompt: "Describe " + formatTargetsLabel(targets) + " in natural language focusing on " + base + extra + ".", negative: "" };
+      }
+
+      async function generate(groupId) {
+        const group = state.groups.find(g => g.id === groupId);
+        if (!group) return;
+        const modelMode = valOf("model");
+        const targets = selectedTargets();
+        const note = extraNoteInput.value.trim();
+        const apiKey = (localStorage.getItem(KEY_STORAGE) || apiKeyInput.value || "").trim();
+
+        const btn = document.querySelector('[data-gen="' + groupId + '"]');
+        if (btn) { btn.disabled = true; btn.textContent = "生成中..."; }
+
+        try {
+          let result;
+          if (!apiKey) {
+            result = fallbackDraft(modelMode, targets, note);
+          } else {
+            const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+              encodeURIComponent(state.geminiModel) + ":generateContent?key=" + encodeURIComponent(apiKey);
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: buildSystemInstruction(modelMode, targets, note) }] },
+                contents: [{ parts: [{ inlineData: { mimeType: group.mimeType || "image/jpeg", data: group.base64 } }, { text: "Extract prompt." }] }],
+                generationConfig: { responseMimeType: "application/json" }
+              })
+            });
+            if (!res.ok) throw new Error("APIエラー (" + res.status + ")");
+            const data = await res.json();
+            const raw = (((data.candidates || [])[0] || {}).content || {}).parts?.[0]?.text || "";
+            try { result = JSON.parse(raw); } catch (_) { result = { prompt: raw, negative: "" }; }
+          }
+
+          group.history.unshift({
+            id: uid(),
+            time: nowStr(),
+            model: modelMode,
+            targets: targets,
+            prompt: String(result.prompt || "").trim(),
+            negative: String(result.negative || "").trim()
+          });
+          saveState();
+          render();
+          toast(apiKey ? "生成しました" : "下書きを追加しました");
+        } catch (err) {
+          toast(err.message || "生成に失敗しました");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "プロンプト化する"; }
+        }
+      }
+
+      function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(msg));
+        else {
+          const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); ta.remove(); toast(msg);
+        }
+      }
+
+      function renderPreviewStrip() {
+        const strip = document.getElementById("selectedPreviewStrip");
+        if (!strip) return;
+        if (!state.groups.length) {
+          strip.innerHTML = "";
+          return;
+        }
+        strip.innerHTML = state.groups.slice(0, 6).map(g =>
+          '<div class="preview-chip" title="' + esc(g.name) + '"><img src="' + g.thumb + '" alt="' + esc(g.name) + '" /></div>'
+        ).join("");
+      }
+
+      function render() {
+        renderPreviewStrip();
+        if (!state.groups.length) {
+          groupsContainer.innerHTML = '<div class="card muted" style="text-align:center;">画像を追加すると枠が作成されます。</div>';
+          return;
+        }
+        groupsContainer.innerHTML = "";
+        const curTargetsLabel = formatTargetsLabel(selectedTargets());
+        state.groups.forEach(g => {
+          const card = document.createElement("section");
+          card.className = "group-card";
+          const imgSrc = g.thumb || (g.base64 ? ("data:" + (g.mimeType || "image/jpeg") + ";base64," + g.base64) : "");
+          card.innerHTML =
+            '<div class="group-head">' +
+              '<div class="group-left"><img class="thumb" src="' + imgSrc + '" alt="' + esc(g.name) + '" /><div><div style="font-size:0.88rem;font-weight:700;word-break:break-all;">' + esc(g.name) + '</div><div class="muted">' + g.createdAt + ' ・ ' + g.history.length + '件</div></div></div>' +
+              '<button type="button" class="btn-sm btn-danger" data-delg="' + g.id + '">削除</button>' +
+            '</div>' +
+            (imgSrc ? '<div class="group-preview"><img src="' + imgSrc + '" alt="' + esc(g.name) + ' のプレビュー" /></div>' : '') +
+            '<div class="group-actions">' +
+              '<span class="muted">現在の選択（' + MODEL_NAME[valOf("model")] + ' / ' + esc(curTargetsLabel) + '）で抽出</span>' +
+              '<button type="button" class="btn-primary" data-gen="' + g.id + '">プロンプト化する</button>' +
+            '</div>' +
+            '<div class="history-wrap"></div>';
+
+          card.querySelector('[data-delg="' + g.id + '"]').addEventListener("click", () => {
+            state.groups = state.groups.filter(x => x.id !== g.id);
+            saveState(); render();
+          });
+          card.querySelector('[data-gen="' + g.id + '"]').addEventListener("click", () => generate(g.id));
+
+          const hw = card.querySelector(".history-wrap");
+          if (!g.history.length) {
+            hw.innerHTML = '<div class="muted">履歴はまだありません。</div>';
+          } else {
+            g.history.forEach(h => {
+              const tLabel = h.targets ? formatTargetsLabel(h.targets) : (h.target || "全体");
+              const hc = document.createElement("div");
+              hc.className = "history-card";
+              hc.innerHTML =
+                '<div class="history-top">' +
+                  '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><span class="tag m">' + (MODEL_NAME[h.model] || h.model) + '</span><span class="tag">' + esc(tLabel) + '</span><span>' + h.time + '</span></div>' +
+                  '<div style="display:flex;gap:4px;"><button type="button" class="btn-sm" data-cp>コピー</button>' + (h.negative ? '<button type="button" class="btn-sm" data-cn>ネガ</button>' : '') + '<button type="button" class="btn-sm btn-danger" data-dh>削除</button></div>' +
+                '</div>' +
+                '<textarea class="out" readonly>' + esc(h.prompt) + '</textarea>' +
+                (h.negative ? '<textarea class="neg" readonly>' + esc(h.negative) + '</textarea>' : '');
+              hc.querySelector("[data-cp]").addEventListener("click", () => copyText(h.prompt, "コピーしました"));
+              const cn = hc.querySelector("[data-cn]");
+              if (cn) cn.addEventListener("click", () => copyText(h.negative, "ネガティブをコピーしました"));
+              hc.querySelector("[data-dh]").addEventListener("click", () => {
+                g.history = g.history.filter(x => x.id !== h.id);
+                saveState(); render();
+              });
+              hw.appendChild(hc);
+            });
+          }
+          groupsContainer.appendChild(card);
+        });
+      }
+
+      document.getElementById("btnExport").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state.groups.map(g => ({ name: g.name, createdAt: g.createdAt, history: g.history })), null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = "pixai_history.json";
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      });
+      document.getElementById("btnClearAll").addEventListener("click", () => {
+        if (!state.groups.length) return;
+        if (confirm("すべての枠と履歴を削除しますか？")) { state.groups = []; saveState(); render(); }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
